@@ -15,6 +15,7 @@ Portable library of agent skills following the `agentskills.io` format.
 | `mc-mod-build` | Develop, build, test, and package Minecraft mods (1.21.1 & 26.3, Fabric & NeoForge). |
 | `kidou` | Configure and run Minecraft servers and test stands with Kidou. |
 | `mcns-cdn` | Publish and fetch artifacts via McnCDN (`cdn.mikchan.net`). |
+| `coreprotect-logs` | Query live CoreProtect SQL databases strictly read-only with index guards against full-table scans. |
 
 ## Usage
 
