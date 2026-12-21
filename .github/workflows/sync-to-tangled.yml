@@ -105,74 +105,29 @@ jobs:
                   raise SystemExit(1)
               print(f"Created Tangled project {handle}/{name}.")
 
-          def public(text):
-              parts = []
-              for part in text.replace("\n", " ").replace("\r", " ").split(" "):
-                  if part.startswith("eyJ") or len(part) > 80:
-                      parts.append("[omitted]")
-                  else:
-                      parts.append(part)
-              return " ".join(parts)[:180]
-
-          name_url = f"https://knot1.tangled.sh/{handle}/{name}.git"
-          did_url = f"https://knot1.tangled.sh/{repo_did}"
-          knot_aud = "did:web:knot1.tangled.sh"
-          lxms = ("sh.tangled.repo.push", "org.tangled.git.receivePack", "sh.tangled.git.receivePack", "org.tangled.repo.push")
-          probes = [(lxm, knot_aud, name_url, 20) for lxm in lxms]
-          probes += [(lxm, repo_did, name_url, 12) for lxm in lxms[:2]]
-          probes += [(lxm, knot_aud, did_url, 8) for lxm in lxms[:2]]
-          probes += [(lxm, repo_did, did_url, 8) for lxm in lxms[:2]]
-          minted = None
-          push_url = name_url
-          for lxm, aud, repo_url, limit in probes:
-              params = {"aud": aud, "lxm": lxm, "exp": int(datetime.now(timezone.utc).timestamp()) + 600}
-              service_query = urllib.parse.urlencode(params)
-              status, service = call("GET", pds + "/xrpc/com.atproto.server.getServiceAuth?" + service_query, token=access)
-              label = "knot" if aud == knot_aud else "repo"
-              form = "name" if repo_url == name_url else "did"
-              if status != 200 or not service.get("token"):
-                  print(f"{lxm} {label} token refused HTTP {status}. {public(service.get('message', '') or service.get('error', ''))}")
-                  continue
-              probe = urllib.request.Request(repo_url + "/info/refs?service=git-receive-pack", method="GET")
-              probe.add_header("Authorization", "Bearer " + service["token"])
-              probe.add_header("Accept", "application/x-git-receive-pack-advertisement")
-              probe.add_header("User-Agent", "git/2.47.0")
-              try:
-                  with urllib.request.urlopen(probe, timeout=limit) as response:
-                      code = response.status
-                      body = response.read(160)
-                      challenge = response.headers.get("WWW-Authenticate", "")
-              except urllib.error.HTTPError as error:
-                  code = error.code
-                  body = error.read(160)
-                  challenge = error.headers.get("WWW-Authenticate", "")
-              except Exception as error:
-                  print(f"{lxm} {label} {form} did not answer: {type(error).__name__}")
-                  continue
-              print(f"{lxm} {label} {form} answered HTTP {code}. {public(challenge)} {public(body.decode('utf-8', 'replace'))}")
-              if code == 200:
-                  minted = service["token"]
-                  push_url = repo_url
-                  break
-          if not minted:
+          # The knot rejects a push token that lives longer than 300 seconds.
+          params = {"aud": "did:web:knot1.tangled.sh", "lxm": "org.tangled.git.receivePack", "exp": int(datetime.now(timezone.utc).timestamp()) + 240}
+          service_query = urllib.parse.urlencode(params)
+          status, service = call("GET", pds + "/xrpc/com.atproto.server.getServiceAuth?" + service_query, token=access)
+          if status != 200 or not service.get("token"):
+              print(f"Tangled push token failed with HTTP {status}.")
+              print(service.get("error", ""), service.get("message", ""))
               raise SystemExit(1)
           os.umask(0o077)
-          with open("/tmp/tangled_repo_did", "w", encoding="utf-8", newline="\n") as out:
-              out.write(repo_did + "\n")
-          with open("/tmp/tangled_push_url", "w", encoding="utf-8", newline="\n") as out:
-              out.write(push_url + "\n")
           with open("/tmp/tangled_token", "w", encoding="utf-8", newline="\n") as out:
-              out.write(minted)
+              out.write(service["token"])
           os.chmod("/tmp/tangled_token", 0o600)
+          print("Minted a Tangled push token.")
           PY
 
           # GitHub-hosted runners cannot open tangled.org port 22. The knot
-          # accepts the same mirror over HTTPS once the token matches the route.
-          cleanup() { rm -f /tmp/tangled_token /tmp/tangled_repo_did /tmp/tangled_push_url; }
+          # accepts the same mirror over HTTPS. The address by repository DID
+          # does not answer, so this pushes by handle and name.
+          cleanup() { rm -f /tmp/tangled_token; }
           trap cleanup EXIT
-          url="$(tr -d '[:space:]' < /tmp/tangled_push_url)"
+          url="https://knot1.tangled.sh/nargan.tngl.sh/${REPO_NAME}.git"
           echo "::add-mask::$(cat /tmp/tangled_token)"
-          echo "Pushing ${url} over HTTPS."
+          echo "Pushing nargan.tngl.sh/${REPO_NAME} to knot1.tangled.sh over HTTPS."
           GIT_TERMINAL_PROMPT=0 git \
             -c http.version=HTTP/1.1 \
             -c "http.extraHeader=Authorization: Bearer $(cat /tmp/tangled_token)" \
