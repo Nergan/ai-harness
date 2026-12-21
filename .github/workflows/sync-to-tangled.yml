@@ -130,18 +130,36 @@ jobs:
           PY
 
           # GitHub-hosted runners cannot open tangled.org port 22. The knot
-          # accepts the same mirror over HTTPS. An anonymous receive-pack never
-          # answers, so the token has to ride on the first request.
-          cleanup() { rm -f /tmp/tangled_token /tmp/tangled_repo_did; }
+          # accepts the same mirror over HTTPS. The DID address never answers,
+          # and an anonymous receive-pack is refused, so ask with the token first.
+          cleanup() { rm -f /tmp/tangled_token /tmp/tangled_repo_did /tmp/tangled_refs; }
           trap cleanup EXIT
           if [ ! -s /tmp/tangled_repo_did ]; then
             echo "Tangled did not name a repository."
             exit 1
           fi
           echo "::add-mask::$(cat /tmp/tangled_token)"
+          token="$(cat /tmp/tangled_token)"
+          url="https://knot1.tangled.sh/nargan.tngl.sh/${REPO_NAME}.git"
+          probe="${url}/info/refs?service=git-receive-pack"
+          bearer="$(curl -sS -o /tmp/tangled_refs -w '%{http_code}' --max-time 30 -H "Authorization: Bearer ${token}" "$probe" || true)"
+          basic="$(curl -sS -o /tmp/tangled_refs -w '%{http_code}' --max-time 30 -u "nargan.tngl.sh:${token}" "$probe" || true)"
+          echo "Bearer receive-pack answered HTTP ${bearer}. Basic answered HTTP ${basic}."
+          unset token
           echo "Pushing nargan.tngl.sh/${REPO_NAME} to knot1.tangled.sh over HTTPS."
-          GIT_TERMINAL_PROMPT=0 git \
-            -c http.version=HTTP/1.1 \
-            -c "http.extraHeader=Authorization: Bearer $(cat /tmp/tangled_token)" \
-            push --prune "https://knot1.tangled.sh/nargan.tngl.sh/${REPO_NAME}.git" "+refs/heads/*:refs/heads/*" "+refs/tags/*:refs/tags/*"
+          if [ "$bearer" = "200" ]; then
+            GIT_TERMINAL_PROMPT=0 git \
+              -c http.version=HTTP/1.1 \
+              -c "http.extraHeader=Authorization: Bearer $(cat /tmp/tangled_token)" \
+              push --prune "$url" "+refs/heads/*:refs/heads/*" "+refs/tags/*:refs/tags/*"
+          elif [ "$basic" = "200" ]; then
+            GIT_TERMINAL_PROMPT=0 git \
+              -c http.version=HTTP/1.1 \
+              -c credential.helper= \
+              -c 'credential.helper=!f() { echo username=nargan.tngl.sh; echo "password=$(cat /tmp/tangled_token)"; }; f' \
+              push --prune "$url" "+refs/heads/*:refs/heads/*" "+refs/tags/*:refs/tags/*"
+          else
+            echo "The knot refused the push token."
+            exit 1
+          fi
           echo "Mirrored nargan.tngl.sh/${REPO_NAME}."
