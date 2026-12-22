@@ -12,6 +12,7 @@ Portable library of agent skills following the `agentskills.io` format.
 | `skill-eval` | Necessity filter, read-only security audit, and paired A/B benchmarking for skills. |
 | `deep-search` | Multi-channel search across 0-star repos, YouTube metadata/comments, domain catalogs, and closed sources. |
 | `repo-bootstrap` | Stack selection, companion files, GitHub-first automation, and GitLab/Codeberg/Tangled mirrors for new projects. |
+| `ui-guidelines` | Prevent layout shifts and UI regressions across Web, Flutter, mobile, and desktop interfaces. |
 | `mc-mod-build` | Develop, build, test, and package Minecraft mods (1.21.1 & 26.3, Fabric & NeoForge). |
 | `kidou` | Configure and run Minecraft servers and test stands with Kidou. |
 | `mcns-cdn` | Publish and fetch artifacts via McnCDN (`cdn.mikchan.net`). |
@@ -30,6 +31,7 @@ See `AGENTS.md` for authoring, security auditing, and A/B verification rules.
 ## Upstream Attributions & Design Rationale
 
 - **`find-skills`**: adapted from [`vercel-labs/skills`](https://github.com/vercel-labs/skills/tree/main/skills/find-skills) (MIT License) — removed `-y` auto-install, added GitHub search fallback and `skill-eval` gating.
+- **`ui-guidelines`**: adapted from [`emilkowalski/skills`](https://github.com/emilkowalski/skills) (`fix-layout-shift`) and [`vercel-labs/agent-skills`](https://github.com/vercel-labs/agent-skills) (`web-design-guidelines`) (MIT License) — synthesized into a cross-platform (Web + Flutter/mobile/desktop) anti-shift guide.
 - **`kidou`**: upstream skill distributed with Kidou (`kidou.skill`).
 - **`mcns-cdn`**: upstream skill served by McnCDN (`https://cdn.mikchan.net/ai/SKILL.md`).
 - **Design rationale:**
