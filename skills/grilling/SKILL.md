@@ -1,7 +1,6 @@
 ---
 name: grilling
-description: Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases.
-disable-model-invocation: true
+description: "Interview the user in rounds to clarify a raw, ambiguous, or high-stakes plan, architecture, or new idea before building. Trigger when the user asks to stress-test or critique a plan, or gives an underspecified design request. Skip concrete bugfixes and clear implementation tasks."
 ---
 
 Interview the user relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
